@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meal Planner IG Bas — cliquable</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100">
+  <div id="root"></div>
+
+  <script type="module">
+    import React, { useMemo, useState } from "https://esm.sh/react@18";
+    import { createRoot } from "https://esm.sh/react-dom@18/client";
+
+    const AVOID = ["porc","tofu","sardines","maquereau","flocons d'avoine","mangue","pastèque","avocat","edamame","tempeh","seitan","asperges"];
+
+    const RECIPES = {
+      poulet_riz_legumes: {
+        title: "Poulet rôti citron-épices + légumes rôtis + riz basmati",
+        time: 15,
+        tags: ["batch","IG bas","halal"],
+        macros: {
+          normal: { kcal: 760, p: 70, g: 60, l: 28 },
+          sport:  { kcal: 860, p: 70, g: 78, l: 28 },
+        },
+        ingredients: [
+          { name: "Poulet (cuit)", qty: 250, unit: "g" },
+          { name: "Riz basmati (sec)", qty: 60, unit: "g", sportQty: 80, sportUnit: "g" },
+          { name: "Légumes rôtis (mélange)", qty: 500, unit: "g", note: "brocoli/courgette/poivron/oignon/champignon" },
+          { name: "Huile d'olive", qty: 10, unit: "g" },
+          { name: "Citron", qty: 0.5, unit: "pièce" },
+          { name: "Sel/poivre", qty: "au goût", unit: "" },
+        ],
+        spices: [
+          { name: "Paprika", qty: 2, unit: "c. à café" },
+          { name: "Cumin", qty: 1, unit: "c. à café" },
+          { name: "Ail (poudre)", qty: 1, unit: "c. à café" },
+          { name: "Ras el hanout", qty: 1, unit: "c. à café" },
+        ],
+        steps: [
+          "Riz : rince. Cuisson 1 volume riz / 1,5 volume eau. (60 g sec normal, 80 g sec jour salle).",
+          "Légumes : coupe, mélange avec huile + sel/poivre + paprika/cumin.",
+          "Poulet : assaisonne + citron.",
+          "Four : 200°C. Légumes 25–30 min. Poulet 20–25 min (filet) ou 35–45 min (cuisse).",
+          "Dresse : poulet + légumes + riz. Ajuste le riz selon faim/sport.",
+        ],
+        tips: [
+          "Batch du dimanche : 1,5 kg poulet + 2 kg légumes + 350 g riz sec = ~4–5 repas poulet + 5–7 portions de riz.",
+          "Le soir : si tu veux plus léger, baisse/supprime le riz, garde protéines + gros volume de légumes.",
+        ]
+      },
+
+      omelette_salade: {
+        title: "Omelette 4 œufs + salade croquante + olives",
+        time: 10,
+        tags: ["rapide","IG bas"],
+        macros: {
+          normal: { kcal: 650, p: 40, g: 12, l: 46 },
+          sport:  { kcal: 750, p: 40, g: 28, l: 46 },
+        },
+        ingredients: [
+          { name: "Œufs", qty: 4, unit: "pièces" },
+          { name: "Salade + concombre + tomate", qty: 350, unit: "g" },
+          { name: "Olives", qty: 30, unit: "g" },
+          { name: "Huile d'olive", qty: 10, unit: "g" },
+          { name: "Pain complet/seigle (option sport)", qty: 0, unit: "", sportQty: 60, sportUnit: "g" },
+          { name: "Sel/poivre", qty: "au goût", unit: "" },
+        ],
+        spices: [
+          { name: "Paprika", qty: 1, unit: "c. à café" },
+          { name: "Herbes (persil/coriandre)", qty: "1", unit: "poignée" },
+        ],
+        steps: [
+          "Bats les œufs + sel/poivre + paprika.",
+          "Poêle anti-adhésive : 3–5 min feu moyen.",
+          "Salade : mélange crudités + huile + olives.",
+          "Option jour salle : ajoute 60 g de pain complet/seigle.",
+        ],
+        tips: ["Ajoute champignons/oignon dans l'omelette si tu veux."]
+      },
+
+      salade_thon_wrap: {
+        title: "Salade thon-œufs + wrap complet",
+        time: 12,
+        tags: ["facile","IG bas"],
+        macros: {
+          normal: { kcal: 780, p: 70, g: 55, l: 32 },
+          sport:  { kcal: 860, p: 70, g: 70, l: 32 },
+        },
+        ingredients: [
+          { name: "Thon (égoutté)", qty: 160, unit: "g" },
+          { name: "Œufs", qty: 2, unit: "pièces" },
+          { name: "Crudités", qty: 450, unit: "g" },
+          { name: "Wrap complet", qty: 1, unit: "pièce" },
+          { name: "Huile d'olive", qty: 10, unit: "g" },
+          { name: "Citron", qty: 0.5, unit: "pièce" },
+          { name: "Moutarde (option)", qty: 1, unit: "c. à café" },
+          { name: "Sel/poivre", qty: "au goût", unit: "" },
+        ],
+        spices: [
+          { name: "Paprika", qty: 1, unit: "c. à café" },
+          { name: "Herbes", qty: "1", unit: "poignée" },
+        ],
+        steps: [
+          "Œufs durs : 8–10 min (ou œufs déjà cuits).",
+          "Mélange thon + citron + moutarde (option) + sel/poivre.",
+          "Ajoute crudités + huile.",
+          "Mange en salade + wrap (ou roule en wrap).",
+        ],
+        tips: ["Option sport : ajoute 150 g pois chiches cuits dans la salade."]
+      },
+
+      saumon_haricots_quinoa: {
+        title: "Saumon + haricots verts + quinoa",
+        time: 18,
+        tags: ["simple","IG bas"],
+        macros: {
+          normal: { kcal: 780, p: 55, g: 45, l: 40 },
+          sport:  { kcal: 900, p: 55, g: 65, l: 40 },
+        },
+        ingredients: [
+          { name: "Saumon", qty: 200, unit: "g" },
+          { name: "Haricots verts", qty: 450, unit: "g" },
+          { name: "Quinoa (sec)", qty: 60, unit: "g", sportQty: 80, sportUnit: "g" },
+          { name: "Huile d'olive", qty: 10, unit: "g" },
+          { name: "Citron", qty: 0.5, unit: "pièce" },
+          { name: "Sel/poivre", qty: "au goût", unit: "" },
+        ],
+        spices: [
+          { name: "Paprika", qty: 1, unit: "c. à café" },
+          { name: "Ail", qty: 1, unit: "gousse" },
+        ],
+        steps: [
+          "Quinoa : rince, puis 12 min (1 vol quinoa / 2 vol eau).",
+          "Haricots : 8–10 min (vapeur/eau).",
+          "Saumon : poêle 3–4 min/face (ou four 200°C 10–12 min).",
+          "Assaisonne : huile + citron + paprika + ail.",
+        ],
+        tips: ["Jour salle : monte le quinoa à 80 g sec."]
+      },
+
+      chili_dinde: {
+        title: "Chili halal (dinde hachée) + haricots rouges",
+        time: 25,
+        tags: ["batch","IG bas","halal"],
+        macros: {
+          normal: { kcal: 820, p: 70, g: 70, l: 28 },
+          sport:  { kcal: 920, p: 70, g: 90, l: 28 },
+        },
+        ingredients: [
+          { name: "Dinde hachée (5–10%)", qty: 250, unit: "g" },
+          { name: "Haricots rouges (cuits, égouttés)", qty: 250, unit: "g" },
+          { name: "Tomates concassées", qty: 250, unit: "g" },
+          { name: "Oignon", qty: 0.5, unit: "pièce" },
+          { name: "Poivron", qty: 0.5, unit: "pièce" },
+          { name: "Huile d'olive", qty: 10, unit: "g" },
+          { name: "Sel/poivre", qty: "au goût", unit: "" },
+          { name: "Quinoa (sec) option sport", qty: 0, unit: "", sportQty: 60, sportUnit: "g" },
+        ],
+        spices: [
+          { name: "Cumin", qty: 2, unit: "c. à café" },
+          { name: "Paprika", qty: 2, unit: "c. à café" },
+          { name: "Ail", qty: 1, unit: "c. à café" },
+          { name: "Harissa/Sriracha", qty: "selon goût", unit: "" },
+        ],
+        steps: [
+          "Poêle : huile + oignon + poivron 4–5 min.",
+          "Ajoute la dinde, saisis 5–7 min.",
+          "Ajoute tomates + haricots + épices. Mijote 10 min.",
+          "Option sport : ajoute quinoa (60 g sec) à côté.",
+        ],
+        tips: ["Batch : se garde 3–4 jours frigo ou se congèle en portions."]
+      },
+
+      shakshuka_oeufs: {
+        title: "Shakshuka (œufs + sauce tomate-poivron-oignon)",
+        time: 18,
+        tags: ["IG bas","dîner"],
+        macros: {
+          normal: { kcal: 720, p: 40, g: 35, l: 44 },
+          sport:  { kcal: 820, p: 40, g: 55, l: 44 },
+        },
+        ingredients: [
+          { name: "Œufs", qty: 4, unit: "pièces" },
+          { name: "Tomates concassées / coulis", qty: 300, unit: "g" },
+          { name: "Oignon", qty: 0.5, unit: "pièce" },
+          { name: "Poivron", qty: 0.5, unit: "pièce" },
+          { name: "Huile d'olive", qty: 10, unit: "g" },
+          { name: "Pain complet (option sport)", qty: 0, unit: "", sportQty: 60, sportUnit: "g" },
+          { name: "Sel/poivre", qty: "au goût", unit: "" },
+        ],
+        spices: [
+          { name: "Paprika", qty: 2, unit: "c. à café" },
+          { name: "Cumin", qty: 1, unit: "c. à café" },
+          { name: "Ail", qty: 1, unit: "c. à café" },
+          { name: "Harissa (option)", qty: "selon goût", unit: "" },
+        ],
+        steps: [
+          "Poêle : huile + oignon + poivron 5 min.",
+          "Ajoute tomate + épices, mijote 5–7 min.",
+          "Fais 4 puits, casse les œufs, couvre 5–7 min.",
+          "Option sport : + 60 g pain complet.",
+        ],
+        tips: ["Si tu veux plus de protéines : passe à 5 œufs ou ajoute 150 g poulet à côté."]
+      }
+    };
+
+    const COLLATIONS = {
+      collation_skyr: {
+        title: "Skyr + fruits rouges + cannelle",
+        time: 3,
+        tags: ["collation"],
+        macros: { normal: { kcal: 360, p: 35, g: 30, l: 6 }, sport: { kcal: 360, p: 35, g: 30, l: 6 } },
+        ingredients: [
+          { name: "Skyr / fromage blanc", qty: 300, unit: "g" },
+          { name: "Fruits rouges", qty: 150, unit: "g" },
+          { name: "Cannelle", qty: "au goût", unit: "" },
+          { name: "Amandes/noix (option sport)", qty: 0, unit: "", sportQty: 20, sportUnit: "g" },
+        ],
+        spices: [],
+        steps: ["Mélange et mange."],
+        tips: ["Si tu as faim : ajoute 20 g de noix."]
+      },
+      collation_houmous: {
+        title: "Houmous + carottes/concombre",
+        time: 5,
+        tags: ["collation"],
+        macros: { normal: { kcal: 320, p: 10, g: 25, l: 18 }, sport: { kcal: 320, p: 10, g: 25, l: 18 } },
+        ingredients: [
+          { name: "Houmous", qty: 80, unit: "g" },
+          { name: "Carottes + concombre", qty: 300, unit: "g" },
+        ],
+        spices: [],
+        steps: ["Trempe et mange."],
+        tips: []
+      },
+      collation_oeufs: {
+        title: "2 œufs durs + crudités",
+        time: 3,
+        tags: ["collation"],
+        macros: { normal: { kcal: 260, p: 18, g: 10, l: 16 }, sport: { kcal: 260, p: 18, g: 10, l: 16 } },
+        ingredients: [
+          { name: "Œufs durs", qty: 2, unit: "pièces" },
+          { name: "Crudités", qty: 250, unit: "g" },
+        ],
+        spices: [],
+        steps: ["Mange les œufs + crudités."],
+        tips: ["Ajoute moutarde/cornichons si tu veux."]
+      },
+      collation_fromage_noix: {
+        title: "Fromage blanc + noix",
+        time: 2,
+        tags: ["collation"],
+        macros: { normal: { kcal: 350, p: 30, g: 15, l: 18 }, sport: { kcal: 350, p: 30, g: 15, l: 18 } },
+        ingredients: [
+          { name: "Fromage blanc", qty: 300, unit: "g" },
+          { name: "Noix/amandes", qty: 20, unit: "g" },
+        ],
+        spices: [],
+        steps: ["Mélange et mange."],
+        tips: []
+      },
+      collation_fruit_beurre: {
+        title: "1 fruit + beurre de cacahuète",
+        time: 2,
+        tags: ["collation"],
+        macros: { normal: { kcal: 250, p: 7, g: 22, l: 14 }, sport: { kcal: 250, p: 7, g: 22, l: 14 } },
+        ingredients: [
+          { name: "Poire / kiwi / orange", qty: 1, unit: "pièce" },
+          { name: "Beurre de cacahuète", qty: 15, unit: "g" },
+        ],
+        spices: [],
+        steps: ["Mange le fruit + beurre de cacahuète."],
+        tips: []
+      },
+    };
+
+    const SPECIALS = {
+      batch_dimanche: {
+        title: "Batch cooking (Dimanche) — 40 min",
+        time: 40,
+        tags: ["batch"],
+        blocks: [
+          {
+            title: "1) Poulet rôti",
+            items: [
+              "Poulet cru : 1,5 kg",
+              "Épices : paprika 2 càs, cumin 1 càs, ras el hanout 1 càs, ail 1 càs",
+              "Huile d'olive : 2 càs + citron (2)",
+              "Four 200°C : 35–45 min (selon pièces)"
+            ]
+          },
+          {
+            title: "2) Légumes rôtis",
+            items: [
+              "Légumes : 2 kg (brocoli/courgette/poivron/oignon/champignons)",
+              "Huile d'olive : 2 càs",
+              "Épices : paprika/cumin + sel/poivre",
+              "Four 200°C : 25–30 min"
+            ]
+          },
+          {
+            title: "3) Riz basmati",
+            items: [
+              "Riz basmati sec : 350 g",
+              "Eau : 525 ml (1:1,5)",
+              "Cuisson : 10–12 min",
+              "Portions : ~5–7"
+            ]
+          }
+        ],
+        notes: [
+          "Portionne en boîtes : 3 boîtes (poulet+légumes+riz) + 2 boîtes (poulet+légumes).",
+          "Frigo 3–4 jours. Au-delà : congèle en portions."
+        ]
+      }
+    };
+
+    const PLAN = [
+      { day: "Lundi", meals: [
+        { slot: "Repas 1", id: "poulet_riz_legumes" },
+        { slot: "Collation", id: "collation_skyr" },
+        { slot: "Repas 2", id: "omelette_salade" },
+      ]},
+      { day: "Mardi", meals: [
+        { slot: "Repas 1", id: "salade_thon_wrap" },
+        { slot: "Collation", id: "collation_houmous" },
+        { slot: "Repas 2", id: "saumon_haricots_quinoa" },
+      ]},
+      { day: "Mercredi", meals: [
+        { slot: "Repas 1", id: "poulet_riz_legumes" },
+        { slot: "Collation", id: "collation_oeufs" },
+        { slot: "Repas 2", id: "chili_dinde" },
+      ]},
+      { day: "Jeudi", meals: [
+        { slot: "Repas 1", id: "poulet_riz_legumes" },
+        { slot: "Collation", id: "collation_fromage_noix" },
+        { slot: "Repas 2", id: "shakshuka_oeufs" },
+      ]},
+      { day: "Vendredi", meals: [
+        { slot: "Repas 1", id: "chili_dinde" },
+        { slot: "Collation", id: "collation_fruit_beurre" },
+        { slot: "Repas 2", id: "omelette_salade" },
+      ]},
+      { day: "Samedi", meals: [
+        { slot: "Repas 1", id: "salade_thon_wrap" },
+        { slot: "Collation", id: "collation_skyr" },
+        { slot: "Repas 2", id: "poulet_riz_legumes" },
+      ]},
+      { day: "Dimanche", meals: [
+        { slot: "Batch cooking", id: "batch_dimanche" },
+        { slot: "Repas 1", id: "poulet_riz_legumes" },
+        { slot: "Collation", id: "collation_oeufs" },
+        { slot: "Repas 2", id: "saumon_haricots_quinoa" },
+      ]},
+    ];
+
+    function Badge({ children }) {
+      return (
+        <span className="inline-flex items-center rounded-full bg-slate-800/70 px-2 py-0.5 text-xs text-slate-200 border border-slate-700">
+          {children}
+        </span>
+      );
+    }
+
+    function Card({ children, className = "" }) {
+      return (
+        <div className={`rounded-2xl border border-slate-800 bg-slate-900/40 shadow-sm ${className}`}>{children}</div>
+      );
+    }
+
+    function App() {
+      const [dayIndex, setDayIndex] = useState(0);
+      const [mode, setMode] = useState("normal");
+      const [selectedId, setSelectedId] = useState(PLAN[0].meals[0].id);
+
+      const day = PLAN[dayIndex];
+
+      const selected = useMemo(() => {
+        if (selectedId in RECIPES) return { type: "recipe", data: RECIPES[selectedId] };
+        if (selectedId in COLLATIONS) return { type: "collation", data: COLLATIONS[selectedId] };
+        if (selectedId in SPECIALS) return { type: "special", data: SPECIALS[selectedId] };
+        return null;
+      }, [selectedId]);
+
+      const shoppingList = useMemo(() => {
+        const map = new Map();
+        const add = (name, qty, unit) => {
+          const key = `${name}|${unit}`;
+          if (!map.has(key)) map.set(key, { name, qty: 0, unit });
+          const v = map.get(key);
+          if (typeof qty === "number") v.qty += qty;
+        };
+
+        for (const d of PLAN) {
+          for (const m of d.meals) {
+            const obj = (m.id in RECIPES) ? RECIPES[m.id] : (m.id in COLLATIONS) ? COLLATIONS[m.id] : null;
+            if (!obj) continue;
+            for (const it of obj.ingredients) {
+              const q = mode === "sport" && it.sportQty !== undefined ? it.sportQty : it.qty;
+              const u = mode === "sport" && it.sportUnit !== undefined ? it.sportUnit : it.unit;
+              if (typeof q === "number") add(it.name, q, u);
+            }
+          }
+        }
+
+        const out = Array.from(map.values()).filter(x => x.qty > 0);
+        out.sort((a,b) => a.name.localeCompare(b.name));
+        return out;
+      }, [mode]);
+
+      return (
+        <div className="min-h-screen">
+          <header className="sticky top-0 z-10 backdrop-blur bg-slate-950/70 border-b border-slate-900">
+            <div className="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-semibold">Meal Planner IG bas — cliquable</h1>
+                  <p className="text-slate-300 text-sm">Tu cliques sur le jour → repas → recette (quantités, épices, étapes)</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button className={`px-3 py-2 rounded-xl border ${mode === "normal" ? "bg-slate-200 text-slate-950 border-slate-200" : "bg-transparent text-slate-200 border-slate-700"}`} onClick={() => setMode("normal")}>Jour normal</button>
+                  <button className={`px-3 py-2 rounded-xl border ${mode === "sport" ? "bg-slate-200 text-slate-950 border-slate-200" : "bg-transparent text-slate-200 border-slate-700"}`} onClick={() => setMode("sport")}>Jour salle</button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {AVOID.map((x) => (<Badge key={x}>éviter: {x}</Badge>))}
+              </div>
+            </div>
+          </header>
+
+          <main className="mx-auto max-w-6xl px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+            <Card className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-semibold">Semaine</h2>
+                <span className="text-sm text-slate-300">Clique un jour</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+                {PLAN.map((d, idx) => (
+                  <button key={d.day} onClick={() => { setDayIndex(idx); setSelectedId(d.meals[0].id); }}
+                    className={`text-left px-3 py-3 rounded-xl border transition ${idx === dayIndex ? "bg-slate-200 text-slate-950 border-slate-200" : "bg-slate-950/20 border-slate-800 hover:border-slate-700"}`}>
+                    <div className="font-medium">{d.day}</div>
+                    <div className={`text-xs ${idx === dayIndex ? "text-slate-700" : "text-slate-400"}`}>{d.meals.length} items</div>
+                  </button>
+                ))}
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-semibold">{day.day} — repas</h2>
+                <span className="text-sm text-slate-300">Clique un repas</span>
+              </div>
+              <div className="space-y-2">
+                {day.meals.map((m) => {
+                  const obj = (m.id in RECIPES) ? RECIPES[m.id] : (m.id in COLLATIONS) ? COLLATIONS[m.id] : (m.id in SPECIALS) ? SPECIALS[m.id] : null;
+                  const title = obj?.title ?? m.id;
+                  const isSel = m.id === selectedId;
+                  return (
+                    <button key={m.slot} onClick={() => setSelectedId(m.id)}
+                      className={`w-full text-left px-3 py-3 rounded-xl border transition ${isSel ? "bg-slate-200 text-slate-950 border-slate-200" : "bg-slate-950/20 border-slate-800 hover:border-slate-700"}`}>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs opacity-80">{m.slot}</div>
+                          <div className="font-medium">{title}</div>
+                        </div>
+                        {obj?.time !== undefined && (<div className={`text-xs ${isSel ? "text-slate-700" : "text-slate-400"}`}>{obj.time} min</div>)}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5 border-t border-slate-800 pt-4">
+                <details className="group">
+                  <summary className="cursor-pointer flex items-center justify-between">
+                    <span className="font-semibold">Liste de courses (auto)</span>
+                    <span className="text-sm text-slate-300 group-open:hidden">ouvrir</span>
+                    <span className="text-sm text-slate-300 hidden group-open:inline">fermer</span>
+                  </summary>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {shoppingList.map((x) => (
+                      <div key={x.name + x.unit} className="px-3 py-2 rounded-xl border border-slate-800 bg-slate-950/20">
+                        <div className="font-medium">{x.name}</div>
+                        <div className="text-sm text-slate-300">{Math.round(x.qty)} {x.unit}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-slate-400">* Liste indicative : on affine après ton 1er check-in.</p>
+                </details>
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              {!selected ? (
+                <div className="text-slate-300">Sélectionne un repas.</div>
+              ) : selected.type === "special" ? (
+                <>
+                  <h2 className="text-lg font-semibold">{selected.data.title}</h2>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {selected.data.tags?.map((t) => <Badge key={t}>{t}</Badge>)}
+                    <Badge>{selected.data.time} min</Badge>
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {selected.data.blocks.map((b) => (
+                      <div key={b.title} className="rounded-xl border border-slate-800 bg-slate-950/20 p-3">
+                        <div className="font-semibold">{b.title}</div>
+                        <ul className="mt-2 list-disc pl-5 text-slate-200">
+                          {b.items.map((it) => <li key={it} className="text-sm">{it}</li>)}
+                        </ul>
+                      </div>
+                    ))}
+                    <div className="rounded-xl border border-slate-800 bg-slate-950/20 p-3">
+                      <div className="font-semibold">Notes</div>
+                      <ul className="mt-2 list-disc pl-5 text-slate-200">
+                        {selected.data.notes.map((it) => <li key={it} className="text-sm">{it}</li>)}
+                      </ul>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-lg font-semibold">{selected.data.title}</h2>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {selected.data.tags?.map((t) => <Badge key={t}>{t}</Badge>)}
+                    <Badge>{selected.data.time} min</Badge>
+                    <Badge>{mode === "sport" ? "jour salle" : "jour normal"}</Badge>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <div className="rounded-xl border border-slate-800 bg-slate-950/20 p-3">
+                      <div className="text-xs text-slate-400">Calories (estim.)</div>
+                      <div className="text-lg font-semibold">{selected.data.macros?.[mode]?.kcal ?? "—"} kcal</div>
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-slate-950/20 p-3">
+                      <div className="text-xs text-slate-400">Macros (g)</div>
+                      <div className="text-sm">P {selected.data.macros?.[mode]?.p} • G {selected.data.macros?.[mode]?.g} • L {selected.data.macros?.[mode]?.l}</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-semibold">Ingrédients</h3>
+                    <ul className="mt-2 space-y-1">
+                      {selected.data.ingredients.map((it) => {
+                        const q = mode === "sport" && it.sportQty !== undefined ? it.sportQty : it.qty;
+                        const u = mode === "sport" && it.sportUnit !== undefined ? it.sportUnit : it.unit;
+                        const qtyTxt = typeof q === "number" ? `${q} ${u}` : `${q}`;
+                        return (
+                          <li key={it.name} className="text-sm text-slate-200 flex justify-between gap-3 border-b border-slate-900/60 py-1">
+                            <span>{it.name}{it.note ? <span className="text-slate-400"> — {it.note}</span> : ""}</span>
+                            <span className="text-slate-300 whitespace-nowrap">{qtyTxt}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-semibold">Épices</h3>
+                    <ul className="mt-2 space-y-1">
+                      {selected.data.spices.length ? selected.data.spices.map((s) => (
+                        <li key={s.name} className="text-sm text-slate-200 flex justify-between gap-3 border-b border-slate-900/60 py-1">
+                          <span>{s.name}</span>
+                          <span className="text-slate-300 whitespace-nowrap">{typeof s.qty === "number" ? `${s.qty} ${s.unit}` : `${s.qty} ${s.unit}`}</span>
+                        </li>
+                      )) : (
+                        <li className="text-sm text-slate-400">(aucune)</li>
+                      )}
+                    </ul>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-semibold">Étapes</h3>
+                    <ol className="mt-2 list-decimal pl-5 space-y-1 text-sm text-slate-200">
+                      {selected.data.steps.map((st) => <li key={st}>{st}</li>)}
+                    </ol>
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-semibold">Tips</h3>
+                    <ul className="mt-2 list-disc pl-5 space-y-1 text-sm text-slate-200">
+                      {selected.data.tips?.map((t) => <li key={t}>{t}</li>)}
+                    </ul>
+                  </div>
+                </>
+              )}
+
+              <div className="mt-6 border-t border-slate-800 pt-4">
+                <details>
+                  <summary className="cursor-pointer font-semibold">Check-in hebdo (copier-coller)</summary>
+                  <div className="mt-3 text-sm text-slate-200 space-y-2">
+                    <p>• Poids (moyenne 3 matins) :</p>
+                    <p>• Tour de taille (nombril) :</p>
+                    <p>• Séances salle + pas/jour :</p>
+                    <p>• Faim (0–10) / Énergie (0–10) :</p>
+                    <p>• 1 difficulté / 1 victoire :</p>
+                  </div>
+                </details>
+              </div>
+            </Card>
+          </main>
+
+          <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-slate-400">
+            <p>Astuce : sauvegarde ce fichier en <b>meal-planner.html</b> et ouvre-le dans Chrome/Edge. Si tu veux un lien accessible partout, je te dis comment l'héberger (GitHub Pages) en 3 minutes.</p>
+          </footer>
+        </div>
+      );
+    }
+
+    createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
